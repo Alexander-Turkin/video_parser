@@ -9,7 +9,7 @@ __pycache__/
 .claude-runner/
 
 # Записи лекций, фрагменты, чанки и расшифровки — в git не храним
-/vidio_example
+/vidio_example/*
 /data/
 *.webm
 *.mp4

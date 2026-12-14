@@ -1463,13 +1463,19 @@ def _local_chunk_summary(record: Record, opts: dict, number: int) -> Summary:
                 right_lines = [replace(line, text=line.text[middle:])]
             else:
                 raise
+            print(f"{PROG}: Ollama — Достигнут лимит модели. Обрабатываем первую половину фрагмента",
+                  file=sys.stderr)
             left = _local_chunk_summary(replace(record, lines=left_lines), opts, number)
+            print(f"{PROG}: Ollama — Обрабатываем вторую половину фрагмента", file=sys.stderr)
             right = _local_chunk_summary(replace(record, lines=right_lines), opts, number)
+            print(f"{PROG}: Ollama — Объединяем половины фрагмента", file=sys.stderr)
             return _merge_local([left, right], opts)
         raise
     try:
         return _strict_local_answer(answer, record)
     except ollama_client.OllamaError:
+        print(f"{PROG}: Ollama — Повторяем запрос после проверки структуры и таймкодов",
+              file=sys.stderr)
         answer = ollama_client.ask(
             prompt + "\nПовтори ответ строго в восьми разделах; каждый пункт списка снабди таймкодом из текста.\n",
             model=opts["ollama_model"], timeout=opts["timeout"], attempts=1,
@@ -1487,6 +1493,8 @@ def _overview_reduce(text: str, opts: dict, number: int) -> str:
     )
     answer = ""
     for retry in range(2):
+        if retry:
+            print(f"{PROG}: Ollama — Повторяем запрос после проверки абзацев", file=sys.stderr)
         answer = ollama_client.ask(
             prompt + ("\nСтрого 3–8 абзацев, без заголовков.\n" if retry else ""),
             model=opts["ollama_model"], timeout=opts["timeout"],
@@ -1544,7 +1552,10 @@ def make_local_summary(record: Record, opts: dict) -> Summary:
     for number, chunk in enumerate(chunks, 1):
         print("%s: Ollama — часть %d из %d" % (PROG, number, len(chunks)), file=sys.stderr)
         parts.append(_local_chunk_summary(chunk, opts, number))
-    return parts[0] if len(parts) == 1 else _merge_local(parts, opts)
+    if len(parts) == 1:
+        return parts[0]
+    print(f"{PROG}: Ollama — объединение итогов", file=sys.stderr)
+    return _merge_local(parts, opts)
 
 
 def main(argv: list[str]) -> int:

@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import http.client
 import json
 import os
 import socket
@@ -42,6 +43,30 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 _OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect())
 
 
+def _read_chat_stream(response) -> dict:
+    """Собираем текст, сохраняя счётчики токенов из последнего события Ollama."""
+    pieces = []
+    length = 0
+    next_update = 0
+    for line in response:
+        event = json.loads(line)
+        if not isinstance(event, dict) or event.get("error"):
+            raise OllamaFailed("Ollama вернула ошибку при генерации ответа")
+        message = event.get("message")
+        if not isinstance(message, dict) or not isinstance(message.get("content"), str):
+            raise OllamaFailed("Ollama вернула ответ без текста сообщения")
+        pieces.append(message["content"])
+        length += len(pieces[-1])
+        if event.get("done") is True:
+            message["content"] = "".join(pieces)
+            return event
+        now = time.monotonic()
+        if length and now >= next_update:
+            print(f"Ollama: получено символов — {length}", file=sys.stderr)
+            next_update = now + 10
+    raise OllamaUnavailable("Ollama недоступна: поток оборвался до конца ответа")
+
+
 def _request(path: str, payload: dict | None, timeout: float) -> dict:
     data = None if payload is None else json.dumps(payload, ensure_ascii=False).encode("utf-8")
     request = urllib.request.Request(
@@ -52,13 +77,15 @@ def _request(path: str, payload: dict | None, timeout: float) -> dict:
     )
     try:
         with _OPENER.open(request, timeout=timeout) as response:
+            if payload and payload.get("stream"):
+                return _read_chat_stream(response)
             result = json.load(response)
             if not isinstance(result, dict):
                 raise OllamaFailed("Ollama вернула JSON не в форме объекта")
             return result
     except urllib.error.HTTPError as exc:
         raise OllamaFailed("Ollama вернула HTTP %d" % exc.code) from None
-    except (urllib.error.URLError, TimeoutError, socket.timeout, OSError) as exc:
+    except (urllib.error.URLError, TimeoutError, socket.timeout, OSError, http.client.IncompleteRead) as exc:
         raise OllamaUnavailable("Ollama недоступна: %s" % exc) from None
     except (ValueError, UnicodeError) as exc:
         raise OllamaFailed("Ollama вернула негодный JSON: %s" % exc) from None
@@ -78,6 +105,16 @@ def probe(model: str = DEFAULT_MODEL) -> None:
     names = {item.get("name") for item in models if isinstance(item, dict)}
     if model not in names:
         raise OllamaUnavailable("модель %s не установлена; выполните ollama pull %s" % (model, model))
+
+
+def preload(model: str = DEFAULT_MODEL) -> None:
+    """Load an installed model with the same context size used by ask()."""
+    probe(model)
+    if "OLLAMA_TEST_BIN" not in os.environ:
+        _request("/api/generate", {
+            "model": model, "stream": False, "keep_alive": "30m",
+            "options": {"num_ctx": CONTEXT_TOKENS},
+        }, DEFAULT_TIMEOUT)
 
 
 def available(model: str = DEFAULT_MODEL) -> tuple[bool, str]:
@@ -156,7 +193,7 @@ def ask(
             data = _request("/api/chat", {
                 "model": model,
                 "messages": [{"role": "user", "content": prompt}],
-                "stream": False,
+                "stream": os.environ.get("VIDEO_PARSER_STREAM") == "1",
                 "think": False,
                 "options": {
                     "num_ctx": CONTEXT_TOKENS,
@@ -185,6 +222,8 @@ def ask(
             problem = str(exc)
             error_type = type(exc)
             if attempt + 1 < attempts and ("недоступна" in problem or "контекст" in problem):
+                print(f"Ollama: повтор запроса, попытка {attempt + 2} из {attempts}. {problem}",
+                      file=sys.stderr)
                 time.sleep(1)
                 continue
             break

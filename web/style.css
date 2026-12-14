@@ -1,0 +1,134 @@
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+:root {
+  font: 16px -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  color: #1c2036;
+  --accent: #6946ea;
+  --muted: #656b82;
+}
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: radial-gradient(ellipse at 50% 46%, #eeebff 0, transparent 70%), #f8f9fd;
+}
+header { background: white; border-bottom: 1px solid #e8e8f1 }
+.bar, .brand, .local, .note, .models, .models > div { display: flex; align-items: center }
+.bar {
+  height: 74px;
+  max-width: 1200px;
+  padding: 0 5%;
+  margin: auto;
+  justify-content: space-between;
+}
+.brand { font-size: 20px; letter-spacing: -.7px; font-weight: 720; gap: 11px }
+.brand svg { width: 35px; color: var(--accent) }
+svg { stroke-linecap: round; stroke-linejoin: round }
+svg:not(.art, .brand svg) { width: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; flex: none }
+.local, .note { gap: 8px; color: var(--muted); font-size: 14px }
+main { width: min(810px, 92%); margin: clamp(36px, 7.5vh, 94px) auto 0; padding-bottom: 40px; text-align: center }
+h1, h2, p { margin: 0 }
+h1 { font-size: clamp(30px, 5vw, 44px); font-weight: 730; letter-spacing: -.045em }
+.lead { font-size: 17px; line-height: 1.5; color: var(--muted); margin: 13px 0 33px }
+.card {
+  padding: 20px;
+  background: white;
+  border: 1px solid #e5e5f1;
+  border-radius: 25px;
+  box-shadow: 0 12px 40px #3732780a, 0 2px 6px #37327806;
+}
+#drop, #job {
+  background: linear-gradient(160deg, #f8f7ff, #f5f3ff);
+  border: 2px dashed #c9bdfb;
+  border-radius: 16px;
+  padding: 32px 16px 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+#drop.over { border-color: var(--accent); background: #eae5ff }
+.art { width: min(440px, 100%); margin-bottom: 18px }
+.sheet { filter: drop-shadow(0 6px 6px #3a179827) }
+h2 { font-size: 24px; letter-spacing: -.032em; line-height: 1.25 }
+#drop p, #job p { font-size: 15px; color: var(--muted); margin-top: 10px; line-height: 1.5; overflow-wrap: anywhere; max-width: 100% }
+button, .button {
+  background: var(--accent);
+  color: white;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 12px;
+  gap: 10px;
+  font: inherit;
+  font-weight: 600;
+  margin-top: 26px;
+  min-height: 50px;
+  padding: 0 28px;
+  box-shadow: 0 4px 10px #5228c52b, inset 0 1px 2px #ffffff38;
+  text-decoration: none;
+  cursor: pointer;
+}
+button:hover, .button:hover { background: #5532d6 }
+button:disabled { cursor: default; opacity: .6 }
+.note { justify-content: center; margin: 19px 0 1px; line-height: 1.45; font-size: 13px }
+.note svg { width: 16px }
+.models { margin: 34px 0 0; text-align: left }
+.models > div { flex: 1; justify-content: center; gap: 13px }
+.models > div + div { border-left: 1px solid #dedfeb }
+.models svg { color: #7053e2; background: #ece8ff; padding: 10px; border-radius: 13px }
+.models > div svg { width: 42px }
+#pyannote svg { color: #3478c8; background: #e3efff }
+#ollama svg { color: #b26227; background: #fff0dc }
+strong { font-size: 15px; letter-spacing: -.2px }
+small { display: block; font-size: 13px; color: var(--muted); margin-top: 5px }
+strong::after {
+  content: "";
+  display: inline-block;
+  margin: 0 0 2px 9px;
+  height: 7px;
+  width: 7px;
+  border-radius: 50%;
+  background: #a7acbb;
+}
+.ready strong::after { background: #23ae80 }
+.warn strong::after { background: #df8c33 }
+#error, #warnings { white-space: pre-line; font-size: 14px; line-height: 1.5; color: #ac3445 }
+#warnings { color: #93550d }
+#error:not(:empty), #warnings:not(:empty) { margin-top: 20px }
+#job { justify-content: center; border-style: solid; min-height: 350px }
+#job #detail { color: #5034b7; font-weight: 600 }
+#job #timing { font-size: 14px; font-variant-numeric: tabular-nums }
+#job #message { max-width: min(100%, 520px) }
+#symbol { font-size: 36px; margin-bottom: 22px; color: var(--accent) }
+#symbol.busy {
+  width: 44px;
+  height: 44px;
+  border: 4px solid #dcd4ff;
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg) } }
+progress { accent-color: var(--accent); margin: 14px 0; width: min(320px, 90%) }
+#reset { background: transparent; color: var(--accent); margin-top: 10px; box-shadow: none }
+details { width: 100%; margin-top: 18px; font-size: 14px }
+summary { cursor: pointer }
+pre { text-align: left; padding: 14px; overflow: auto; max-height: 230px; background: white }
+@media (max-width: 700px) {
+  .bar { height: 62px }
+  .brand { font-size: 17px; gap: 7px }
+  .brand svg { width: 29px }
+  .local { font-size: 12px; gap: 5px }
+  .lead { font-size: 15px; margin: 12px auto 23px }
+  .card { padding: 12px; border-radius: 20px }
+  #drop, #job { padding: 24px 12px }
+  #drop p, #job p { font-size: 14px }
+  h2 { font-size: 21px }
+  .note { margin: 14px 8px 3px; font-size: 12px }
+  .models { margin-top: 24px; align-items: start; gap: 6px }
+  .models > div { text-align: center; flex-direction: column; gap: 8px }
+  .models > div + div { border: none }
+  small { font-size: 12px }
+  strong { font-size: 13px }
+  strong::after { margin-left: 5px }
+}

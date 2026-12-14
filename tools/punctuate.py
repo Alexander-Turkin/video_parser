@@ -722,10 +722,11 @@ def punctuate(
 
     results: list[WindowResult] = []
     previous_sentence: str | None = None
-    for window in windows:
+    for number, window in enumerate(windows, 1):
         if gone is not None:
             results.append(verbatim_result(window, "ollama недоступен: %s" % gone))
         else:
+            print(f"{PROG}: Ollama — часть {number} из {len(windows)}", file=sys.stderr)
             try:
                 result = process_window(
                     window,
